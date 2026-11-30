@@ -3,6 +3,7 @@ const User = require("../models/User");
 const Post = require("../models/Post");
 const Follow = require("../models/Follow");
 const Favorite = require("../models/Favorite");
+const PostImage = require("../models/PostImage");
 
 const showProfile = async (req, res) => {
 
@@ -18,7 +19,12 @@ const showProfile = async (req, res) => {
                     where: {
                         deleted: false
                     },
-                    required: false
+                    required: false,
+                    include: [
+                        {
+                            model: PostImage
+                        }
+                    ]
                 },
                 {
                     association: "Followers"

@@ -1,5 +1,6 @@
 
 const Post = require("../models/Post");
+const PostImage = require("../models/PostImage");
 const User = require("../models/User");
 const Comment = require("../models/Comment");
 const Rating = require("../models/Rating");
@@ -8,6 +9,7 @@ const Follow = require("../models/Follow");
 const Favorite = require("../models/Favorite");
 const Interest = require("../models/Interest");
 const Collection = require("../models/Collection");
+
 
 // Calcular el promedio de valoraciones de cada publicación
 const calculateRatings = (posts) => {
@@ -67,6 +69,9 @@ const feed = async (req, res) => {
                 },
                 {
                     model: Interest
+                },
+                {
+                    model: PostImage
                 }
             ],
 
@@ -175,10 +180,10 @@ const searchPosts = async (req, res) => {
 
         let posts = await Post.findAll({
 
-            where: {
+           where: {
                 [Op.and]: [
                     { deleted: false },
-                    ...(!currentUser && [{ copyright: false }]),
+                    ...(!currentUser ? [{ copyright: false }] : []),
                     ...filtros
                 ]
             },
@@ -190,7 +195,8 @@ const searchPosts = async (req, res) => {
                     include: User
                 },
                 { model: Rating },
-                { model: Interest }
+                { model: Interest },
+                { model: PostImage }
             ],
 
             order: [["createdAt", "DESC"]]
@@ -276,6 +282,9 @@ const showFollowingPosts = async (req, res) => {
                 },
                 {
                     model: Interest
+                },
+                {
+                    model: PostImage
                 }
             ],
 

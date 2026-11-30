@@ -1,50 +1,131 @@
 const Post = require("../models/Post");
+const PostImage = require("../models/PostImage");
 const Report = require("../models/Report");
 const User = require("../models/User");
+const sequelize = require("../config/sequelize");
+
+
+const MAX_IMAGE_SIZE = 6 * 1024 * 1024;
+const MAX_TOTAL_IMAGES_SIZE = 30 * 1024 * 1024;
+
+const validateImages = (images) => {
+
+    let totalSize = 0;
+
+    for (const image of images) {
+
+        if (typeof image !== "string") {
+            throw new Error("Imagen inválida");
+        }
+
+        const match = image.match(
+            /^data:image\/[a-zA-Z0-9.+-]+;base64,([A-Za-z0-9+/]+=*)$/
+        );
+
+        if (!match) {
+            throw new Error("Formato de imagen inválido");
+        }
+
+        const base64 = match[1];
+
+        const padding = base64.endsWith("==") ? 2 :
+            base64.endsWith("=") ? 1 : 0;
+
+        const imageSize = Math.floor(
+            (base64.length * 3) / 4
+        ) - padding;
+
+        if (imageSize > MAX_IMAGE_SIZE) {
+            throw new Error("Cada imagen puede pesar como máximo 6 MB");
+        }
+
+        totalSize += imageSize;
+    }
+
+    if (totalSize > MAX_TOTAL_IMAGES_SIZE) {
+        throw new Error("El tamaño total de las imágenes supera los 30 MB");
+    }
+};
+
 
 const showCreatePost = (req, res) => {
 
     res.render("create-post");
 };
 
+
 const createPost = async (req, res) => {
 
     try {
 
         const {
-
             title,
-
             description,
-
-            image,
-            
+            images,
             tags,
-
             copyright
-
         } = req.body;
 
-       await Post.create({
+        // Convertir el JSON recibido en un arreglo de imágenes
+        let imagesArray;
 
-            title,
+        try {
+            imagesArray = JSON.parse(images);
+        } catch {
+            throw new Error("Formato de imágenes inválido");
+        }
 
-            description,
+        // Validar cantidad de imágenes
+        if (
+            !Array.isArray(imagesArray) ||
+            imagesArray.length < 1 ||
+            imagesArray.length > 5
+        ) {
+            throw new Error("La publicación debe tener entre 1 y 5 imágenes");
+        }
 
-            image,
+        // Validar que todas sean imágenes Base64
+        validateImages(imagesArray);
 
-            tags,
+        // Guardar publicación e imágenes en una transacción
+        await sequelize.transaction(async (transaction) => {
 
-            copyright: copyright === "on",
+            const post = await Post.create({
 
-            UserId: req.session.user.id
+                title,
+
+                description,
+
+                // Mantener la primera imagen para compatibilidad
+                image: imagesArray[0],
+
+                tags,
+
+                copyright: copyright === "on",
+
+                UserId: req.session.user.id
+
+            }, { transaction });
+
+            // Guardar todas las imágenes relacionadas
+            await PostImage.bulkCreate(
+
+                imagesArray.map(image => ({
+                    image,
+                    PostId: post.id
+                })),
+
+                { transaction }
+            );
+
         });
 
         req.session.message = {
             type: "success",
             text: "Publicación creada correctamente"
         };
-        res.redirect("/");
+
+        return res.redirect("/");
 
     } catch (error) {
 
@@ -59,15 +140,23 @@ const createPost = async (req, res) => {
     }
 };
 
+
+
 const showEditPost = async (req, res) => {
 
     try {
 
         const { id } = req.params;
 
-        const post = await Post.findByPk(id);
+        const post = await Post.findByPk(id, {
+            include: [
+                {
+                    model: PostImage
+                }
+            ]
+        });
 
-        if (!post) {
+        if (!post || post.deleted) {
 
             req.session.message = {
                 type: "warning",
@@ -94,6 +183,7 @@ const showEditPost = async (req, res) => {
         });
 
         if (report) {
+
             req.session.message = {
                 type: "warning",
                 text: "No podés modificar una publicación que tiene denuncias"
@@ -102,7 +192,6 @@ const showEditPost = async (req, res) => {
             return res.redirect("/");
         }
 
-        
         res.render("edit-post", {
             post
         });
@@ -120,6 +209,8 @@ const showEditPost = async (req, res) => {
     }
 };
 
+
+
 const updatePost = async (req, res) => {
 
     try {
@@ -128,9 +219,15 @@ const updatePost = async (req, res) => {
 
         const { title, description } = req.body;
 
-        const post = await Post.findByPk(id);
+        const post = await Post.findByPk(id, {
+            include: [
+                {
+                    model: PostImage
+                }
+            ]
+        });
 
-        if (!post) {
+        if (!post || post.deleted) {
 
             req.session.message = {
                 type: "warning",
@@ -157,6 +254,7 @@ const updatePost = async (req, res) => {
         });
 
         if (report) {
+
             req.session.message = {
                 type: "warning",
                 text: "No podés modificar una publicación que tiene denuncias"
@@ -165,14 +263,111 @@ const updatePost = async (req, res) => {
             return res.redirect("/");
         }
 
-        await post.update({
+        // Obtener imágenes actuales
+        let currentImages = post.PostImages.map(item => ({
+            id: item.id,
+            image: item.image
+        }));
 
-            title,
+        // Compatibilidad con publicaciones antiguas
+        if (currentImages.length === 0 && post.image) {
+            currentImages.push({
+                id: null,
+                image: post.image
+            });
+        }
 
-            description
+        // Procesar imágenes que se quieren eliminar
+        let removeImages = req.body.removeImages || [];
+
+        if (!Array.isArray(removeImages)) {
+            removeImages = [removeImages];
+        }
+
+        const removedIds = removeImages.map(Number);
+
+        currentImages = currentImages.filter(image =>
+            !removedIds.includes(image.id)
+        );
+
+        // Procesar imágenes nuevas
+        let newImages = [];
+
+        if (req.body.newImages) {
+
+            newImages = JSON.parse(req.body.newImages);
+
+            if (!Array.isArray(newImages)) {
+                throw new Error("Formato de imágenes inválido");
+            }
+        }
+
+        validateImages(imagesArray);
+        
+        const finalImages = [
+            ...currentImages,
+            ...newImages.map(image => ({
+                id: null,
+                image
+            }))
+        ];
+
+        if (finalImages.length < 1 || finalImages.length > 5) {
+            throw new Error("La publicación debe tener entre 1 y 5 imágenes");
+        }
+
+        await sequelize.transaction(async (transaction) => {
+
+            // Actualizar título, descripción e imagen principal
+            await post.update({
+                title,
+                description,
+                image: finalImages[0].image
+            }, { transaction });
+
+            // Eliminar imágenes seleccionadas
+            if (removedIds.length > 0) {
+
+                await PostImage.destroy({
+                    where: {
+                        id: removedIds,
+                        PostId: post.id
+                    },
+                    transaction
+                });
+            }
+
+            // Agregar imágenes nuevas
+            const imagesToCreate = newImages.map(image => ({
+                image,
+                PostId: post.id
+            }));
+
+            if (imagesToCreate.length > 0) {
+
+                await PostImage.bulkCreate(
+                    imagesToCreate,
+                    { transaction }
+                );
+            }
+
+            // Si era una publicación antigua, crear el registro de su primera imagen
+            if (post.PostImages.length === 0 && currentImages.length > 0) {
+
+                await PostImage.create({
+                    image: currentImages[0].image,
+                    PostId: post.id
+                }, { transaction });
+            }
+
         });
 
-        res.redirect("/dashboard");
+        req.session.message = {
+            type: "success",
+            text: "Publicación actualizada correctamente"
+        };
+
+        return res.redirect("/dashboard");
 
     } catch (error) {
 
@@ -186,6 +381,7 @@ const updatePost = async (req, res) => {
         return res.redirect("/");
     }
 };
+
 
 
 

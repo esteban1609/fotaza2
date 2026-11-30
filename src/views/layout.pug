@@ -1,78 +1,61 @@
+
 doctype html
 
 html
-
   head
-
     title Fotaza
 
     meta(charset="UTF-8")
-
-    meta(
-      name="viewport"
-      content="width=device-width, initial-scale=1"
-    )
+    meta(name="viewport" content="width=device-width, initial-scale=1")
 
     link(
       href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
       rel="stylesheet"
     )
 
-    link(
-      rel="stylesheet"
-      href="/css/style.css"
-    )
-
-    script(
-      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
-    )
+    link(rel="stylesheet" href="/css/style.css")
 
     link(
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
     )
 
+    script(
+      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+    )
+
     script.
-
       document.addEventListener("DOMContentLoaded", () => {
+        const toggleButton = document.getElementById("theme-toggle");
 
-          const toggleButton = document.getElementById("theme-toggle");
-
+        if (toggleButton) {
           toggleButton.addEventListener("click", () => {
+            document.body.classList.toggle("dark-mode");
 
-              document.body.classList.toggle("dark-mode");
-
-              localStorage.setItem(
-
-                  "darkMode",
-
-                  document.body.classList.contains("dark-mode")
-              );
+            localStorage.setItem(
+              "darkMode",
+              document.body.classList.contains("dark-mode")
+            );
           });
+        }
 
-          if (localStorage.getItem("darkMode") === "true") {
-
-              document.body.classList.add("dark-mode");
-          }
+        if (localStorage.getItem("darkMode") === "true") {
+          document.body.classList.add("dark-mode");
+        }
       });
 
   body
-
     include navbar
 
-    .container.mt-4
+    main.main-content
+      .container.mt-3
+        if message
+          .alert(class=`alert-${message.type} alert-dismissible fade show`)
+            = message.text
 
-    .container.mt-3
+            button.btn-close(
+              type="button"
+              data-bs-dismiss="alert"
+            )
 
-      if message
-
-        .alert(class=`alert-${message.type} alert-dismissible fade show`)
-
-          = message.text
-
-          button.btn-close(
-            type="button"
-            data-bs-dismiss="alert"
-          )
-
-      block content
+        block content

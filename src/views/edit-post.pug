@@ -1,3 +1,4 @@
+
 extends layout
 
 block content
@@ -16,12 +17,12 @@ block content
           form(
             action=`/posts/edit/${post.id}`
             method="POST"
+            id="editPostForm"
           )
 
             .mb-3
 
-              label.form-label
-                | Título
+              label.form-label Título
 
               input.form-control(
                 type="text"
@@ -32,8 +33,7 @@ block content
 
             .mb-3
 
-              label.form-label
-                | Descripción
+              label.form-label Descripción
 
               textarea.form-control(
                 name="description"
@@ -41,11 +41,175 @@ block content
                 required
               )= post.description
 
-            img.feed-image.rounded.mb-3(
-              src=post.image
+            hr
+
+            h5.mb-3 Imágenes actuales
+
+            - const postImages = post.PostImages && post.PostImages.length > 0 ? post.PostImages : [{ id: null, image: post.image }]
+
+            #existingImages.d-flex.flex-wrap.gap-3
+
+              each postImage, index in postImages
+
+                .existing-image-item.border.rounded.p-2
+
+                  img.rounded(
+                    src=postImage.image
+                    style="width:140px;height:140px;object-fit:cover;"
+                  )
+
+                  .form-check.mt-2
+
+                    input.form-check-input.remove-image(
+                      type="checkbox"
+                      name="removeImages"
+                      value=postImage.id
+                      disabled=!postImage.id
+                    )
+
+                    label.form-check-label
+                      | Quitar imagen
+
+            hr
+
+            .mb-3
+
+              label.form-label Agregar imágenes
+
+              input.form-control(
+                type="file"
+                id="newImageInput"
+                accept="image/*"
+                multiple
+              )
+
+              small.text-muted
+                | Máximo 5 imágenes en total.
+
+            input(
+              type="hidden"
+              name="newImages"
+              id="newImagesBase64"
             )
 
-            button.btn.btn-primary.w-100(
+            #newImagePreview.d-flex.flex-wrap.gap-3.mt-3
+
+            button.btn.btn-primary.w-100.mt-4(
               type="submit"
             )
               | Guardar cambios
+
+  script.
+
+    const newImageInput = document.getElementById("newImageInput");
+    const newImagesBase64 = document.getElementById("newImagesBase64");
+    const newImagePreview = document.getElementById("newImagePreview");
+    const editPostForm = document.getElementById("editPostForm");
+
+    const existingImages = document.querySelectorAll(".existing-image-item");
+    const removeCheckboxes = document.querySelectorAll(".remove-image");
+
+    let newImages = [];
+
+    function updatePreview() {
+
+      newImagePreview.innerHTML = "";
+
+      newImages.forEach((image, index) => {
+
+        const img = document.createElement("img");
+
+        img.src = image;
+        img.style.width = "140px";
+        img.style.height = "140px";
+        img.style.objectFit = "cover";
+        img.className = "rounded shadow-sm";
+
+        newImagePreview.appendChild(img);
+      });
+
+      newImagesBase64.value = JSON.stringify(newImages);
+    }
+
+    function getRemainingSlots() {
+
+      const removed = Array.from(removeCheckboxes)
+        .filter(checkbox => checkbox.checked).length;
+
+      return 5 - (existingImages.length - removed);
+    }
+
+    removeCheckboxes.forEach(checkbox => {
+
+      checkbox.addEventListener("change", () => {
+
+        if (newImages.length > getRemainingSlots()) {
+
+          checkbox.checked = false;
+
+          alert("Primero quitá alguna imagen nueva para poder eliminar esta.");
+        }
+      });
+    });
+
+    newImageInput.addEventListener("change", async () => {
+
+      const files = Array.from(newImageInput.files);
+
+      const availableSlots = getRemainingSlots();
+
+      if (files.length > availableSlots) {
+
+        alert(`Solo podés agregar ${availableSlots} imágenes más.`);
+
+        newImageInput.value = "";
+        return;
+      }
+
+      if (files.some(file => !file.type.startsWith("image/"))) {
+
+        alert("Todos los archivos deben ser imágenes.");
+
+        newImageInput.value = "";
+        return;
+      }
+
+      try {
+
+        const convertedImages = [];
+
+        for (const file of files) {
+
+          const reader = new FileReader();
+
+          const base64 = await new Promise((resolve, reject) => {
+
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(reader.error);
+
+            reader.readAsDataURL(file);
+          });
+
+          convertedImages.push(base64);
+        }
+
+        newImages = convertedImages;
+
+        updatePreview();
+
+      } catch (error) {
+
+        alert("Error procesando las imágenes.");
+        newImageInput.value = "";
+      }
+    });
+
+    editPostForm.addEventListener("submit", (event) => {
+
+      if (existingImages.length - Array.from(removeCheckboxes).filter(c => c.checked).length + newImages.length < 1) {
+
+        event.preventDefault();
+
+        alert("La publicación debe conservar al menos una imagen.");
+      }
+    });

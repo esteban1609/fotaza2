@@ -1,117 +1,221 @@
+
 extends layout
 
 block content
 
-  .row.justify-content-center
+  .create-post-page
+    .row.justify-content-center
+      .col-lg-9.col-xl-8
 
-    .col-lg-8
+        .card.create-post-card.shadow-sm.border-0
+          .card-body
 
-      .card.shadow-sm.border-0
+            .create-post-header
+              .create-post-icon
+                i.bi.bi-images
+              h1 Crear publicación
+              p Compartí tus fotografías con la comunidad de Fotaza.
 
-        .card-body.p-4
-
-          h1.mb-4.text-center
-            | Crear publicación
-
-          form(
-            action="/posts/create"
-            method="POST"
-          )
-
-            .mb-3
-
-              label.form-label
-                | Título
-
-              input.form-control(
-                type="text"
-                name="title"
-                required
-              )
-
-            .mb-3
-
-              label.form-label
-                | Descripción
-
-              textarea.form-control(
-                name="description"
-                rows="4"
-                required
-              )
-            
-            label.form-label Etiquetas
-
-            input.form-control(
-              type="text"
-              name="tags"
-              placeholder="paisaje,naturaleza,atardecer"
+            form(
+              action="/posts/create"
+              method="POST"
+              id="createPostForm"
             )
 
-            .mb-3
+              .create-post-field
+                label.form-label(for="postTitle") Título
+                input.form-control.create-post-input(
+                  type="text"
+                  id="postTitle"
+                  name="title"
+                  placeholder="Dale un título a tu publicación..."
+                  required
+                )
 
-              label.form-label
-                | Imagen
+              .create-post-field
+                label.form-label(for="postDescription") Descripción
+                textarea.form-control.create-post-input(
+                  id="postDescription"
+                  name="description"
+                  rows="4"
+                  placeholder="Contanos algo sobre tu fotografía..."
+                  required
+                )
 
-              input.form-control(
-                type="file"
-                id="imageInput"
-                accept="image/*"
-                required
+              .create-post-field
+                label.form-label(for="postTags") Etiquetas
+                input.form-control.create-post-input(
+                  type="text"
+                  id="postTags"
+                  name="tags"
+                  placeholder="paisaje,naturaleza,atardecer"
+                )
+                small.create-post-help
+                  | Separá las etiquetas utilizando comas.
+
+              .create-post-field
+                label.form-label(for="imageInput")
+                  | Imágenes
+                  span.create-post-limit Máximo 5
+
+                .create-upload-area
+                  i.bi.bi-cloud-arrow-up
+                  p Seleccioná tus fotografías
+                  small Podés elegir hasta 5 imágenes.
+
+                  input.form-control.create-post-file(
+                    type="file"
+                    id="imageInput"
+                    accept="image/*"
+                    multiple
+                    required
+                  )
+
+                input(
+                  type="hidden"
+                  name="images"
+                  id="imagesBase64"
+                )
+
+              #previewImages.create-post-previews
+
+              .create-copyright
+                .form-check
+                  input.form-check-input(
+                    type="checkbox"
+                    id="copyright"
+                    name="copyright"
+                  )
+                  label.form-check-label(for="copyright")
+                    strong Proteger con copyright
+                    small
+                      | Indicá que tus fotografías están protegidas por derechos de autor.
+
+              button.btn.create-post-submit(
+                type="submit"
               )
-
-              input(
-                type="hidden"
-                name="image"
-                id="imageBase64"
-              )
-
-            .mb-3.text-center
-
-              img#previewImage.img-fluid.rounded.shadow-sm(
-                style="max-height: 400px; display:none;"
-              )
-            
-            .form-check.mb-3
-
-              input.form-check-input(
-                type="checkbox"
-                name="copyright"
-              )
-
-              label.form-check-label
-
-                | Proteger con copyright
-
-            button.btn.btn-primary.w-100(
-              type="submit"
-            )
-              | Publicar
+                i.bi.bi-send.me-2
+                | Publicar
 
   script.
 
     const imageInput = document.getElementById("imageInput");
+    const imagesBase64 = document.getElementById("imagesBase64");
+    const previewImages = document.getElementById("previewImages");
+    const createPostForm = document.getElementById("createPostForm");
 
-    const imageBase64 = document.getElementById("imageBase64");
+    let selectedFiles = [];
 
-    const previewImage = document.getElementById("previewImage");
+    const MAX_IMAGE_SIZE = 6 * 1024 * 1024;
 
-    imageInput.addEventListener("change", (event) => {
+    // Sincronizar los archivos seleccionados
+    function updateInputFiles() {
 
-      const file = event.target.files[0];
+        const dataTransfer = new DataTransfer();
 
-      if (!file) return;
+        selectedFiles.forEach(file => {
+            dataTransfer.items.add(file);
+        });
 
-      const reader = new FileReader();
+        imageInput.files = dataTransfer.files;
+    }
 
-      reader.onload = function(e){
+    // Generar las miniaturas
+    async function renderPreviews() {
 
-        imageBase64.value = e.target.result;
+        previewImages.innerHTML = "";
 
-        previewImage.src = e.target.result;
+        const images = [];
 
-        previewImage.style.display = "block";
-      };
+        for (let i = 0; i < selectedFiles.length; i++) {
 
-      reader.readAsDataURL(file);
+            const file = selectedFiles[i];
+
+            const reader = new FileReader();
+
+            const base64 = await new Promise((resolve, reject) => {
+
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(reader.error);
+
+                reader.readAsDataURL(file);
+            });
+
+            images.push(base64);
+
+            const wrapper = document.createElement("div");
+            wrapper.className = "create-preview-wrapper";
+
+            const img = document.createElement("img");
+            img.src = base64;
+            img.className = "create-post-preview-image";
+
+            const removeButton = document.createElement("button");
+
+            removeButton.type = "button";
+            removeButton.className = "create-preview-remove";
+            removeButton.innerHTML = "&times;";
+            removeButton.title = "Eliminar imagen";
+
+            removeButton.addEventListener("click", async () => {
+
+                selectedFiles.splice(i, 1);
+
+                updateInputFiles();
+
+                await renderPreviews();
+            });
+
+            wrapper.appendChild(img);
+            wrapper.appendChild(removeButton);
+
+            previewImages.appendChild(wrapper);
+        }
+
+        imagesBase64.value = JSON.stringify(images);
+    }
+
+    // Selección de imágenes
+    imageInput.addEventListener("change", async () => {
+
+        const files = Array.from(imageInput.files);
+
+        if (files.length > 5) {
+
+            alert("Solo podés seleccionar hasta 5 imágenes.");
+
+            imageInput.value = "";
+            return;
+        }
+
+        if (files.some(file => !file.type.startsWith("image/"))) {
+
+            alert("Todos los archivos deben ser imágenes.");
+
+            imageInput.value = "";
+            return;
+        }
+
+        if (files.some(file => file.size > MAX_IMAGE_SIZE)) {
+
+            alert("Cada imagen puede pesar como máximo 6 MB.");
+
+            imageInput.value = "";
+            return;
+        }
+
+        selectedFiles = files;
+
+        await renderPreviews();
+    });
+
+    // Validar antes de publicar
+    createPostForm.addEventListener("submit", (event) => {
+
+        if (!imagesBase64.value || selectedFiles.length === 0) {
+
+            event.preventDefault();
+
+            alert("Tenés que seleccionar al menos una imagen.");
+        }
     });

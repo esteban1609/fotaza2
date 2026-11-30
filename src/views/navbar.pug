@@ -1,194 +1,131 @@
-nav.navbar.navbar-expand-lg.navbar-dark.bg-dark.shadow-sm
 
-  .container
+header.top-navbar
+  .top-navbar-brand
+    a.navbar-brand(href="/") Fotaza
 
-    a.navbar-brand(href="/")
-      | Fotaza
+  .top-navbar-search
+    form.search-form(action="/search" method="GET")
+      i.bi.bi-search
+      input.form-control(
+        type="search"
+        name="q"
+        placeholder="Buscar publicaciones..."
+      )
+      button.btn.btn-search(type="submit") Buscar
 
-    button.navbar-toggler(
-      type="button"
-      data-bs-toggle="collapse"
-      data-bs-target="#navbarNav"
-    )
+    .dropdown
+      button.btn.btn-filter(
+        type="button"
+        data-bs-toggle="dropdown"
+        aria-expanded="false"
+        title="Filtros avanzados"
+      )
+        i.bi.bi-sliders
 
-      span.navbar-toggler-icon
+      .dropdown-menu.dropdown-menu-end.p-3(
+        style="width: 300px;"
+      )
+        form(action="/search" method="GET")
+          h6.mb-3 Filtros avanzados
 
-    .collapse.navbar-collapse#navbarNav
+          label.form-label Título
+          input.form-control.mb-2(type="text" name="title" placeholder="Título")
 
-      ul.navbar-nav.me-auto
+          label.form-label Descripción
+          input.form-control.mb-2(type="text" name="description" placeholder="Descripción")
 
-        li.nav-item
+          label.form-label Usuario
+          input.form-control.mb-2(type="text" name="username" placeholder="Autor")
 
-          a.nav-link(href="/")
+          label.form-label Etiqueta
+          input.form-control.mb-2(type="text" name="tag" placeholder="Etiqueta")
 
-            i.bi.bi-house-fill.me-1
+          label.form-label Licencia
+          select.form-select.mb-3(name="copyright")
+            option(value="") Todas
+            option(value="true") Con copyright
+            option(value="false") Sin copyright
 
-            | Feed
+          button.btn.btn-primary.w-100(type="submit") Aplicar filtros
 
-        li.nav-item
+  .top-navbar-actions
+    button#theme-toggle.btn-theme(type="button" title="Cambiar tema")
+      i.bi.bi-moon-fill
 
-          a.nav-link(href="/posts/create")
-
-            i.bi.bi-plus-circle-fill.me-1
-
-            | Publicar
-
-        li.nav-item
-
-          a.nav-link(href="/collections")
-
-            i.bi.bi-folder-fill.me-1
-
-            | Colecciones
-
-        li.nav-item
-
-          a.nav-link(href="/favorites")
-
-            i.bi.bi-heart-fill.me-1
-
-            | Favoritos
-        
-        li.nav-item
-
-          a.nav-link(href="/messages")
-
-            i.bi.bi-chat-dots-fill.me-1
-
-            | Mensajes
-
-        li.nav-item
-
-          a.nav-link(href="/following-posts")
-
-            i.bi.bi-people-fill.me-1
-
-            | Siguiendo
-
-      if currentUser && currentUser.role === "admin"
-
-        li.nav-item
-
-          a.nav-link.text-warning(href="/reports")
-
-            i.bi.bi-flag-fill.me-1
-
-            | Denuncias
-
-      .d-flex.align-items-center.me-3
-
-        form.d-flex.me-2(
-          action="/search"
-          method="GET"
-        )
-          input.form-control.me-2(
-            type="search"
-            name="q"
-            placeholder="Búsqueda general"
-          )
-
-          button.btn.btn-outline-light(
-            type="submit"
-          )
-            i.bi.bi-search
-
-        .dropdown
-
-          button.btn.btn-outline-light(
-            type="button"
-            id="filterDropdown"
-            data-bs-toggle="dropdown"
-            aria-expanded="false"
-            title="Filtros avanzados"
-          )
-            i.bi.bi-sliders
-
-          .dropdown-menu.dropdown-menu-end.p-3(
-            aria-labelledby="filterDropdown"
-            style="width: 300px;"
-          )
-
-            form(
-              action="/search"
-              method="GET"
-            )
-
-              h6.mb-3 Filtros avanzados
-
-              label.form-label Título
-              input.form-control.mb-2(
-                type="text"
-                name="title"
-                placeholder="Título"
-              )
-
-              label.form-label Descripción
-              input.form-control.mb-2(
-                type="text"
-                name="description"
-                placeholder="Descripción"
-              )
-
-              label.form-label Usuario
-              input.form-control.mb-2(
-                type="text"
-                name="username"
-                placeholder="Autor"
-              )
-
-              label.form-label Etiqueta
-              input.form-control.mb-2(
-                type="text"
-                name="tag"
-                placeholder="Etiqueta"
-              )
-
-              label.form-label Licencia
-
-              select.form-select.mb-3(name="copyright")
-                option(value="") Todas
-                option(value="true") Con copyright
-                option(value="false") Sin copyright
-
-              button.btn.btn-primary.w-100(type="submit")
-                | Aplicar filtros
-
-      button#theme-toggle.btn.btn-outline-light.me-3
-
-        i.bi.bi-moon-fill
-
-      a.nav-link.text-light.me-3(
+    if currentUser
+      a.nav-action(
         href="/notifications"
+        title="Notificaciones"
       )
-
         i.bi.bi-bell-fill
-
         if unreadNotifications > 0
+          span.notification-count= unreadNotifications
 
-          span.ms-1
-
-            | (#{unreadNotifications})
-
-      if currentUser
-
-        a.nav-link.text-light.me-3(
-          href=`/users/${currentUser.id}`
-        )
-
-          if currentUser.profile_image
-
-            img.rounded-circle.border.border-light(
-              src=currentUser.profile_image
-              width="40"
-              height="40"
-            )
-
-          else
-
-            i.bi.bi-person-circle.fs-4.text-light
-
-      a.nav-link.text-danger(
-        href="/logout"
+      a.nav-action(
+        href=`/users/${currentUser.id}`
+        title="Mi perfil"
       )
+        if currentUser.profile_image
+          img.rounded-circle(
+            src=currentUser.profile_image
+            width="36"
+            height="36"
+          )
+        else
+          i.bi.bi-person-circle
 
+      a.nav-action(
+        href="/logout"
+        title="Cerrar sesión"
+        onclick="return confirm('¿Estás seguro de que querés cerrar sesión?')"
+      )
         i.bi.bi-box-arrow-right
+
+
+aside.sidebar
+  nav.sidebar-nav
+    .sidebar-section
+      .sidebar-heading PRINCIPAL
+
+      a.sidebar-link(href="/")
+        i.bi.bi-house-fill
+        span Inicio
+
+      //a.sidebar-link(href="/search")
+        i.bi.bi-compass-fill
+        span Explorar
+
+    if currentUser
+      .sidebar-section
+        .sidebar-heading TU CONTENIDO
+
+        a.sidebar-link(href="/posts/create")
+          i.bi.bi-plus-circle-fill
+          span Publicar
+
+        a.sidebar-link(href="/collections")
+          i.bi.bi-folder-fill
+          span Colecciones
+
+        a.sidebar-link(href="/favorites")
+          i.bi.bi-heart-fill
+          span Favoritos
+
+      .sidebar-section
+        .sidebar-heading SOCIAL
+
+        a.sidebar-link(href="/messages")
+          i.bi.bi-chat-dots-fill
+          span Mensajes
+
+        a.sidebar-link(href="/following-posts")
+          i.bi.bi-people-fill
+          span Siguiendo
+
+      if currentUser.role === "admin"
+        .sidebar-section
+          .sidebar-heading ADMINISTRACIÓN
+
+          a.sidebar-link(href="/reports")
+            i.bi.bi-flag-fill
+            span Denuncias

@@ -38,6 +38,7 @@ require("./src/models/Interest");
 require("./src/models/Collection");
 require("./src/models/CollectionPost");
 require("./src/models/Message");
+require("./src/models/PostImage");
 
 const sessionStore = new SequelizeStore({
     db: sequelize
@@ -71,6 +72,12 @@ app.use(session({
         httpOnly: true
     }
 }));
+
+// Usuario disponible en todas las vistas
+app.use((req, res, next) => {
+    res.locals.currentUser = req.session.user || null;
+    next();
+});
 
 const PORT = process.env.PORT || 3000;
 

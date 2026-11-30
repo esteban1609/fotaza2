@@ -1,16 +1,27 @@
 
 const Post = require("../models/Post");
+const PostImage = require("../models/PostImage");
 
 const dashboard = async (req, res) => {
 
     try {
 
-        const posts = await Post.findAll({
+       const posts = await Post.findAll({
 
             where: {
                 UserId: req.session.user.id,
                 deleted: false
-            }
+            },
+
+            include: [
+                {
+                    model: PostImage
+                }
+            ],
+
+            order: [
+                ["createdAt", "DESC"]
+            ]
         });
 
         res.render("dashboard", {
