@@ -2,49 +2,85 @@
 extends layout
 
 block content
-  h1.mb-4 Cola de revisión
+  .reports-page
+    .reports-header
+      .reports-heading
+        span.reports-eyebrow
+          i.bi.bi-shield-check.me-2
+          | MODERACIÓN
 
-  if reportedPosts.length === 0
-    .alert.alert-success
-      | No hay publicaciones pendientes de revisión.
+        h1 Cola de revisión
+        p.reports-subtitle
+          | Revisá las publicaciones que fueron denunciadas por los usuarios.
 
-  each group in reportedPosts
-    .card.mb-4
-      .card-body
-        h4.mb-2= group.post.title
+      .reports-counter
+        i.bi.bi-flag.me-2
+        span= reportedPosts.length
+        |  pendientes
 
-        p.text-muted
-          | Publicado por: #{group.post.User.username}
+    if reportedPosts.length === 0
+      .reports-empty
+        .reports-empty-icon
+          i.bi.bi-check-circle
+        h3 Todo está en orden
+        p No hay publicaciones pendientes de revisión.
 
-        p
-          strong Usuarios que denunciaron:
-          |  #{group.reporterCount}
+    else
+      .reports-list
+        each group in reportedPosts
+          .report-card
+            .report-card-header
+              .report-post-icon
+                i.bi.bi-image
 
-        hr
+              .report-post-info
+                span.report-label PUBLICACIÓN DENUNCIADA
+                h3= group.post.title
+                p
+                  i.bi.bi-person.me-1
+                  | Publicado por 
+                  strong= group.post.User.username
 
-        h5 Denuncias recibidas
+              .report-count
+                i.bi.bi-flag.me-1
+                span= group.reporterCount
+                |  denuncias
 
-        each report in group.reports
-          .border.rounded.p-3.mb-2
-            p.mb-1
-              strong Motivo:
-              |  #{report.reason}
-            p.mb-1
-              strong Descripción:
-              |  #{report.description}
-            p.text-muted.mb-0
-              | Denunciado por: #{report.User.username}
+            .report-card-body
+              .report-section-title
+                i.bi.bi-chat-left-text.me-2
+                | Denuncias recibidas
 
-        .d-flex.gap-2.mt-3
-          form(action=`/posts/delete/${group.post.id}` method="POST")
-            button.btn.btn-danger(
-              type="submit"
-              onclick="return confirm('¿Estás seguro de dar de baja esta publicación?')"
-            )
-              i.bi.bi-trash.me-1
-              | Dar de baja publicación
+              each report in group.reports
+                .report-detail
+                  .report-detail-header
+                    strong
+                      i.bi.bi-exclamation-circle.me-2
+                      | Motivo
+                    span.report-reporter
+                      i.bi.bi-person.me-1
+                      | #{report.User.username}
 
-          form(action=`/reports/${group.post.id}/dismiss` method="POST")
-            button.btn.btn-secondary(type="submit")
-              i.bi.bi-x-circle.me-1
-              | Desestimar denuncias
+                  p.report-reason= report.reason
+
+                  .report-description
+                    span Descripción
+                    p= report.description
+
+            .report-card-footer
+              form(
+                action=`/posts/delete/${group.post.id}`
+                method="POST"
+                onsubmit="return confirm('¿Estás seguro de dar de baja esta publicación?')"
+              )
+                button.report-delete-btn(type="submit")
+                  i.bi.bi-trash.me-2
+                  | Dar de baja publicación
+
+              form(
+                action=`/reports/${group.post.id}/dismiss`
+                method="POST"
+              )
+                button.report-dismiss-btn(type="submit")
+                  i.bi.bi-x-circle.me-2
+                  | Desestimar denuncias

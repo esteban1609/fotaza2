@@ -1,6 +1,7 @@
 const Collection = require("../models/Collection");
 const CollectionPost = require("../models/CollectionPost");
 const Post = require("../models/Post");
+const PostImage = require("../models/PostImage");
 
 const createCollection = async (req, res) => {
 
@@ -51,7 +52,14 @@ const showCollections = async (req, res) => {
             include: [
                 {
                     model: CollectionPost,
-                    include: [Post]
+                    include: [
+                        {
+                            model: Post,
+                            include: [
+                                { model: PostImage }
+                            ]
+                        }
+                    ]
                 }
             ]
         });
@@ -66,6 +74,7 @@ const showCollections = async (req, res) => {
     }
 };
 
+
 const showCollection = async (req, res) => {
     try {
         const collection = await Collection.findOne({
@@ -76,7 +85,14 @@ const showCollection = async (req, res) => {
             include: [
                 {
                     model: CollectionPost,
-                    include: [Post]
+                    include: [
+                        {
+                            model: Post,
+                            include: [
+                                { model: PostImage }
+                            ]
+                        }
+                    ]
                 }
             ]
         });
@@ -94,6 +110,7 @@ const showCollection = async (req, res) => {
         res.redirect("/collections");
     }
 };
+
 
 const addPostToCollection = async (req, res) => {
     try {

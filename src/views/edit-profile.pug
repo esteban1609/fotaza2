@@ -1,74 +1,139 @@
+
 extends layout
 
 block content
+  .edit-profile-page
 
-  h1.mb-4 Editar perfil
+    .edit-profile-header
+      h1 Editar perfil
+      p Actualizá tu información personal y tu foto de perfil.
 
-  form(
-    action="/profile/edit"
-    method="POST"
-  )
+    .edit-profile-card
 
-    .mb-3
-
-      label.form-label Username
-
-      input.form-control(
-        type="text"
-        name="username"
-        value=user.username
+      form(
+        action="/profile/edit"
+        method="POST"
+        id="editProfileForm"
       )
 
-    .mb-3
+        .edit-profile-photo-section
 
-      label.form-label Email
+          .edit-profile-avatar-wrapper
 
-      input.form-control(
-        type="email"
-        name="email"
-        value=user.email
-      )
+            if user.profile_image
+              img.edit-profile-avatar(
+                id="profileImagePreview"
+                src=user.profile_image
+                alt="Foto de perfil"
+              )
+            else
+              .edit-profile-avatar-placeholder(id="profileImagePlaceholder")
+                i.bi.bi-person-fill
 
-    .mb-3
+          h3 Tu foto de perfil
+          p Podés seleccionar una nueva imagen para actualizarla.
 
-      label.form-label Foto de perfil
+          label.edit-profile-upload(for="profileImage")
+            i.bi.bi-camera
+            |  Cambiar fotografía
 
-      input.form-control(
-        type="file"
-        id="profileImage"
-        accept="image/*"
-      )
+          input(
+            type="file"
+            id="profileImage"
+            accept="image/*"
+            hidden
+          )
 
-    input(
-      type="hidden"
-      name="profile_image"
-      id="profileImageBase64"
-      value=user.profile_image
-    )
+          p.edit-profile-file-name(
+            id="profileImageName"
+          )
+            | Ningún archivo seleccionado
 
-    button.btn.btn-primary(
-      type="submit"
-    )
+        .edit-profile-divider
 
-      | Guardar cambios
+        .edit-profile-fields
+
+          .edit-profile-field
+            label(for="username") Nombre de usuario
+
+            .edit-profile-input-wrapper
+              i.bi.bi-person
+              input(
+                type="text"
+                id="username"
+                name="username"
+                value=user.username
+                placeholder="Tu nombre de usuario"
+                required
+              )
+
+          .edit-profile-field
+            label(for="email") Correo electrónico
+
+            .edit-profile-input-wrapper
+              i.bi.bi-envelope
+              input(
+                type="email"
+                id="email"
+                name="email"
+                value=user.email
+                placeholder="Tu correo electrónico"
+                required
+              )
+
+        input(
+          type="hidden"
+          name="profile_image"
+          id="profileImageBase64"
+          value=user.profile_image
+        )
+
+        .edit-profile-actions
+
+          a.edit-profile-cancel(href="/profile")
+            | Cancelar
+
+          button.edit-profile-save(type="submit")
+            i.bi.bi-check2
+            |  Guardar cambios
 
   script.
+    const profileImageInput = document.getElementById("profileImage");
+    const profileImagePreview = document.getElementById("profileImagePreview");
+    const profileImagePlaceholder = document.getElementById("profileImagePlaceholder");
+    const profileImageBase64 = document.getElementById("profileImageBase64");
+    const profileImageName = document.getElementById("profileImageName");
 
-    document.getElementById("profileImage")
-      .addEventListener("change", function(event) {
+    profileImageInput.addEventListener("change", function(event) {
+      const file = event.target.files[0];
 
-        const file = event.target.files[0];
+      if (!file) return;
 
-        if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        alert("Seleccioná un archivo de imagen válido.");
+        profileImageInput.value = "";
+        return;
+      }
 
-        const reader = new FileReader();
+      const reader = new FileReader();
 
-        reader.onload = function(e) {
+      reader.onload = function(e) {
+        profileImageBase64.value = e.target.result;
 
-          document.getElementById(
-            "profileImageBase64"
-          ).value = e.target.result;
-        };
+        if (profileImagePreview) {
+          profileImagePreview.src = e.target.result;
+        } else {
+          const img = document.createElement("img");
+          img.id = "profileImagePreview";
+          img.className = "edit-profile-avatar";
+          img.alt = "Vista previa de la foto de perfil";
+          img.src = e.target.result;
 
-        reader.readAsDataURL(file);
-      });
+          profileImagePlaceholder.replaceWith(img);
+        }
+
+        profileImageName.textContent = file.name;
+      };
+
+      reader.readAsDataURL(file);
+    });

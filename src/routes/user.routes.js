@@ -15,6 +15,13 @@ router.get(
     showEditProfile
 );
 
+router.get(
+    "/profile",
+    (req, res) => {
+        return res.redirect(`/users/${req.session.user.id}`);
+    }
+);
+
 router.post(
     "/profile/edit",
     updateProfile

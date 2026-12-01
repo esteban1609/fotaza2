@@ -1,46 +1,100 @@
+
 extends layout
 
 block content
+  .collection-detail-page
 
-  h1.mb-4
-    = collection.name
+    .collection-detail-header
+      a.collection-back(href="/collections")
+        i.bi.bi-arrow-left
+        |  Volver a mis colecciones
 
-  if collection.CollectionPosts.length === 0
+      h1.collection-detail-title
+        = collection.name
 
-    .alert.alert-secondary
-      | Esta colección está vacía
+      p.collection-detail-subtitle
+        | Publicaciones guardadas en esta colección
 
-  else
+    if collection.CollectionPosts.length === 0
 
-    .row
+      .collection-detail-empty
+        i.bi.bi-images
+        h3 Esta colección está vacía
+        p Todavía no agregaste publicaciones a esta colección.
 
-      each item in collection.CollectionPosts
+    else
 
-        .col-md-6.col-lg-4.mb-4
+      .collection-detail-grid
 
-          .card.shadow-sm.h-100
+        each item in collection.CollectionPosts
 
-            img.card-img-top(
-              src=item.Post.image
-              style="height: 220px; object-fit: cover;"
-            )
+          if item.Post
 
-            .card-body
+            - const post = item.Post
+           
+            - const postImages = post.PostImages && post.PostImages.length > 0 ? post.PostImages : [{ image: post.image }]
 
-              h5.card-title
-                = item.Post.title
+            
 
-              p.card-text.text-muted
-                = item.Post.description
+            article.collection-detail-card
 
-            form(
-              action=`/collections/${collection.id}/remove/${item.Post.id}`
-              method="POST"
-              class="mt-3"
-            )
-              button.btn.btn-sm.btn-outline-danger(
-                type="submit"
-                onclick="return confirm('¿Quitar esta publicación de la colección?')"
-              )
-                i.bi.bi-trash
-                |  Quitar de colección    
+              if postImages.length > 1
+
+                .carousel.slide.profile-carousel(
+                  id=`collectionCarousel-${post.id}`
+                  data-bs-interval="false"
+                )
+
+                  .carousel-inner
+
+                    each postImage, index in postImages
+
+                      .carousel-item(class=index === 0 ? "active" : "")
+
+                        img.collection-detail-image(
+                          src=postImage.image
+                          alt=`Imagen ${index + 1} de ${post.title}`
+                        )
+
+                  button.carousel-control-prev(
+                    type="button"
+                    data-bs-target=`#collectionCarousel-${post.id}`
+                    data-bs-slide="prev"
+                  )
+                    span.carousel-control-prev-icon
+                    span.visually-hidden Anterior
+
+                  button.carousel-control-next(
+                    type="button"
+                    data-bs-target=`#collectionCarousel-${post.id}`
+                    data-bs-slide="next"
+                  )
+                    span.carousel-control-next-icon
+                    span.visually-hidden Siguiente
+
+              else
+
+                img.collection-detail-image(
+                  src=postImages[0].image
+                  alt=`Imagen de ${post.title}`
+                )
+
+              .collection-detail-body
+
+                h3.collection-detail-post-title
+                  = post.title
+
+                p.collection-detail-description
+                  = post.description
+
+              .collection-detail-footer
+
+                form(
+                  action=`/collections/${collection.id}/remove/${post.id}`
+                  method="POST"
+                  onsubmit="return confirm('¿Quitar esta publicación de la colección?')"
+                )
+
+                  button.collection-remove-button(type="submit")
+                    i.bi.bi-trash
+                    |  Quitar de colección

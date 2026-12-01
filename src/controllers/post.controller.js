@@ -302,7 +302,9 @@ const updatePost = async (req, res) => {
             }
         }
 
-        validateImages(imagesArray);
+        if (newImages.length > 0) {
+            validateImages(newImages);
+        }
         
         const finalImages = [
             ...currentImages,

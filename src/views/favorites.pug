@@ -1,51 +1,89 @@
+
 extends layout
 
 block content
+  .collection-detail-page
 
-  h1.mb-4 Mis favoritos
+    .collection-detail-header
+      h1.collection-detail-title Mis favoritos
 
-  if favorites.length === 0
+      p.collection-detail-subtitle
+        | Todas las publicaciones que guardaste como favoritas
 
-    .alert.alert-secondary
+    if favorites.length === 0
 
-      | No tenés publicaciones guardadas
+      .collection-detail-empty
+        i.bi.bi-heart
+        h3 Todavía no tenés favoritos
+        p Guardá las publicaciones que más te gusten para encontrarlas fácilmente.
 
-  else
+    else
 
-    .row
+      .collection-detail-grid
 
-      each post in favorites
+        each post in favorites
 
-        .col-md-6.col-lg-4.mb-4
+          - const postImages = post.PostImages && post.PostImages.length > 0 ? post.PostImages : [{ image: post.image }]
 
-          .card.shadow-sm.h-100
+          article.collection-detail-card
 
-            img.card-img-top(
-              src=post.image
-              style="height: 220px; object-fit: cover;"
-            )
+            if postImages.length > 1
 
-            .card-body.d-flex.flex-column
+              .carousel.slide.profile-carousel(
+                id=`favoriteCarousel-${post.id}`
+                data-bs-interval="false"
+              )
 
-              .d-flex.justify-content-between.align-items-start.mb-2
+                .carousel-inner
 
-                h5.card-title.mb-0
+                  each postImage, index in postImages
 
-                  = post.title
+                    .carousel-item(class=index === 0 ? "active" : "")
 
-                form(
-                  action=`/favorites/remove/${post.id}`
-                  method="POST"
+                      img.collection-detail-image(
+                        src=postImage.image
+                        alt=`Imagen ${index + 1} de ${post.title}`
+                      )
+
+                button.carousel-control-prev(
+                  type="button"
+                  data-bs-target=`#favoriteCarousel-${post.id}`
+                  data-bs-slide="prev"
                 )
+                  span.carousel-control-prev-icon
+                  span.visually-hidden Anterior
 
-                  button.btn.btn-sm.btn-outline-danger(
-                    type="submit"
-                    title="Quitar de favoritos"
-                    onclick="return confirm('¿Estás seguro de que querés eliminar esta publicación de favoritos?')"
-                  )
+                button.carousel-control-next(
+                  type="button"
+                  data-bs-target=`#favoriteCarousel-${post.id}`
+                  data-bs-slide="next"
+                )
+                  span.carousel-control-next-icon
+                  span.visually-hidden Siguiente
 
-                    i.bi.bi-x-lg
+            else
 
-              p.card-text.text-muted.flex-grow-1
+              img.collection-detail-image(
+                src=postImages[0].image
+                alt=`Imagen de ${post.title}`
+              )
 
+            .collection-detail-body
+
+              h3.collection-detail-post-title
+                = post.title
+
+              p.collection-detail-description
                 = post.description
+
+            .collection-detail-footer
+
+              form(
+                action=`/favorites/remove/${post.id}`
+                method="POST"
+                onsubmit="return confirm('¿Estás seguro de que querés quitar esta publicación de favoritos?')"
+              )
+
+                button.collection-remove-button(type="submit")
+                  i.bi.bi-heartbreak
+                  |  Quitar de favoritos

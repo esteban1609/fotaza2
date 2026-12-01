@@ -2,36 +2,61 @@
 extends layout
 
 block content
+  .notifications-page
 
-  h1.mb-4 Notificaciones
+    .notifications-header
+      .notifications-heading
+        h1 Notificaciones
+        p Mantenete al tanto de la actividad de tu cuenta
 
-  if notifications.length === 0
+      .notifications-counter
+        i.bi.bi-bell
+        |  #{notifications.length} notificaciones
 
-    .alert.alert-secondary
-      | No tenés notificaciones
+    if notifications.length === 0
 
-  each notification in notifications
+      .notifications-empty
+        i.bi.bi-bell-slash
+        h3 No tenés notificaciones
+        p Cuando alguien interactúe con vos, aparecerán acá.
 
-    .card.mb-2
-      .card-body
+    else
 
-        .d-flex.justify-content-between.align-items-center
+      .notifications-list
 
-          div
-            p.mb-1
-              = notification.message
+        each notification in notifications
 
-            small.text-muted
-              = notification.createdAt.toLocaleString()
+          article.notification-card(
+            class=notification.read ? "notification-read" : "notification-unread"
+          )
 
-          if notification.read
-            span.badge.bg-success
-              | Leída
-
-          else
-            form(
-              action=`/notifications/${notification.id}/read`
-              method="POST"
+            .notification-icon(
+              class=notification.read ? "notification-icon-read" : "notification-icon-unread"
             )
-              button.btn.btn-sm.btn-outline-primary(type="submit")
-                | Marcar como leída
+              i.bi.bi-bell
+
+            .notification-content
+
+              p.notification-message
+                = notification.message
+
+              time.notification-date
+                = notification.createdAt.toLocaleString()
+
+            .notification-status
+
+              if notification.read
+
+                span.notification-read-badge
+                  i.bi.bi-check2
+                  |  Leída
+
+              else
+
+                form(
+                  action=`/notifications/${notification.id}/read`
+                  method="POST"
+                )
+                  button.notification-read-button(type="submit")
+                    i.bi.bi-check2
+                    |  Marcar como leída

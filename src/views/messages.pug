@@ -1,19 +1,51 @@
 extends layout
 
 block content
-  .container.mt-4
-    h2.mb-4 Mensajes
+  .messages-page
+
+    .messages-header
+      .messages-heading
+        h1 Mensajes
+        p Tus conversaciones y mensajes
+
+      span.messages-total
+        i.bi.bi-chat-dots
+        |  #{conversations.length} conversaciones
 
     if conversations.length === 0
-      .alert.alert-secondary
-        | Todavía no tenés conversaciones.
+
+      .messages-empty
+        i.bi.bi-chat-square-text
+        h3 Todavía no tenés conversaciones
+        p Cuando empieces a hablar con otros usuarios, aparecerán acá.
+
     else
-      .list-group
+
+      .messages-list
+
         each conversation in conversations
-          a.list-group-item.list-group-item-action(
+
+          a.message-conversation(
             href=`/messages/${conversation.user.id}`
           )
-            .d-flex.justify-content-between.align-items-center
-              strong= conversation.user.username
-              small.text-muted= conversation.lastMessage.createdAt.toLocaleString()
-            p.mb-0.text-muted.mt-2= conversation.lastMessage.content
+
+            .message-avatar
+              if conversation.user.profile_image
+                img.message-avatar-img(
+                  src=conversation.user.profile_image
+                  alt=`Foto de ${conversation.user.username}`
+                )
+              else
+                i.bi.bi-person-circle
+
+            .message-conversation-content
+
+              .message-conversation-top
+                strong= conversation.user.username
+                time= conversation.lastMessage.createdAt.toLocaleString()
+
+              p.message-last-text
+                = conversation.lastMessage.content
+
+            .message-conversation-arrow
+              i.bi.bi-chevron-right

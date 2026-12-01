@@ -1,35 +1,81 @@
+
 extends layout
 
 block content
-  .container.mt-4
-    .d-flex.justify-content-between.align-items-center.mb-3
-      h2 Conversación con #{otherUser.username}
-      a.btn.btn-outline-secondary(href="/messages") Volver a mensajes
+  .chat-page
 
-    .card
-      .card-body
-        if messages.length === 0
-          p.text-muted Todavía no hay mensajes. ¡Iniciá la conversación!
+    .chat-header
+      a.chat-back(href="/messages" title="Volver a mensajes")
+        i.bi.bi-arrow-left
+
+      .chat-user-avatar
+        if otherUser.profile_image
+          img.chat-avatar-img(
+            src=otherUser.profile_image
+            alt=`Foto de ${otherUser.username}`
+          )
         else
+          i.bi.bi-person-circle
+
+      .chat-user-info
+        h2= otherUser.username
+        span Conversación
+
+    .chat-container
+
+      .chat-messages
+
+        if messages.length === 0
+
+          .chat-empty
+            i.bi.bi-chat-heart
+            p Todavía no hay mensajes.
+            span ¡Iniciá la conversación!
+
+        else
+
           each message in messages
-            .d-flex.mb-3(
-              class=message.senderId === currentUser.id ? "justify-content-end" : "justify-content-start"
+            - const isOwnMessage = message.senderId === currentUser.id
+            - const senderImage = isOwnMessage ? currentUser.profile_image : otherUser.profile_image
+            - const senderName = isOwnMessage ? currentUser.username : otherUser.username
+
+            .chat-message-row(
+              class=isOwnMessage ? "chat-message-own" : "chat-message-other"
             )
-              .p-3.rounded(
-                class=message.senderId === currentUser.id ? "bg-primary text-white" : "bg-light"
-                style="max-width: 75%;"
+
+              .chat-message-avatar
+                if senderImage
+                  img(
+                    src=senderImage
+                    alt=`Foto de ${senderName}`
+                  )
+                else
+                  i.bi.bi-person-circle
+
+              .chat-message-bubble(
+                class=isOwnMessage ? "chat-bubble-own" : "chat-bubble-other"
               )
-                p.mb-1= message.content
-                small= message.createdAt.toLocaleString()
 
-        hr
+                p.chat-message-content
+                  = message.content
 
-        form(action=`/messages/${otherUser.id}` method="POST")
-          .mb-3
-            textarea.form-control(
-              name="content"
-              rows="3"
-              placeholder="Escribí tu mensaje..."
-              required
-            )
-          button.btn.btn-primary(type="submit") Enviar mensaje
+                time.chat-message-time
+                  = message.createdAt.toLocaleString()
+
+      .chat-input-area
+
+        form.chat-form(
+          action=`/messages/${otherUser.id}`
+          method="POST"
+        )
+
+          textarea(
+            name="content"
+            rows="2"
+            placeholder="Escribí tu mensaje..."
+            required
+          )
+
+          button.chat-send-button(type="submit")
+            i.bi.bi-send-fill
+            span Enviar

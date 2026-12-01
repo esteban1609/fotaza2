@@ -1,62 +1,56 @@
+
 extends layout
 
 block content
+  .register-page
+    .register-card
+      .register-header
+        .register-icon
+          i.bi.bi-person-plus
+        h1 Crear cuenta
+        p Unite a la comunidad de Fotaza
 
-  .row.justify-content-center
-
-    .col-md-6.col-lg-4
-
-      .card.shadow-sm.border-0
-
-        .card-body.p-4
-
-          h1.text-center.mb-4
-            | Crear cuenta
-
-          form(
-            action="/register"
-            method="POST"
-          )
-
-            .mb-3
-
-              label.form-label
-                | Usuario
-
-              input.form-control(
-                type="text"
-                name="username"
-                required
-              )
-
-            .mb-3
-
-              label.form-label
-                | Email
-
-              input.form-control(
-                type="email"
-                name="email"
-                required
-              )
-
-            .mb-3
-
-              label.form-label
-                | Contraseña
-
-              input.form-control(
-                type="password"
-                name="password"
-                required
-              )
-
-            button.btn.btn-primary.w-100(
-              type="submit"
+      form(action="/register" method="POST")
+        .register-field
+          label(for="registerUsername") Usuario
+          .register-input-wrapper
+            i.bi.bi-person
+            input#registerUsername(
+              type="text"
+              name="username"
+              placeholder="Elegí un nombre de usuario"
+              autocomplete="username"
+              required
             )
-              | Registrarse
 
-          p.text-center.mt-3
+        .register-field
+          label(for="registerEmail") Email
+          .register-input-wrapper
+            i.bi.bi-envelope
+            input#registerEmail(
+              type="email"
+              name="email"
+              placeholder="tu@email.com"
+              autocomplete="email"
+              required
+            )
 
-            a(href="/login")
-              | Ya tengo cuenta
+        .register-field
+          label(for="registerPassword") Contraseña
+          .register-input-wrapper
+            i.bi.bi-lock
+            input#registerPassword(
+              type="password"
+              name="password"
+              placeholder="Creá una contraseña"
+              autocomplete="new-password"
+              required
+            )
+
+        button.register-submit(type="submit")
+          | Registrarse
+          i.bi.bi-arrow-right.ms-2
+
+      .register-footer
+        span ¿Ya tenés una cuenta?
+        a(href="/login") Iniciar sesión

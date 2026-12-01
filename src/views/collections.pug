@@ -1,67 +1,101 @@
+
 extends layout
 
 block content
 
-  h1.mb-4 Mis colecciones
+  .collections-page
 
-  form(
-    action="/collections/create"
-    method="POST"
-    class="mb-4"
-  )
+    .collections-header
+      .collections-heading
+        h1 Mis colecciones
+        p Organizá tus publicaciones y encontralas fácilmente.
 
-    .input-group
+      .collections-create
+        form(
+          action="/collections/create"
+          method="POST"
+        )
+          .input-group
+            span.input-group-text
+              i.bi.bi-folder-plus
+            input.form-control(
+              type="text"
+              name="name"
+              placeholder="Nombre de la colección..."
+              required
+            )
+            button.btn.collections-create-btn(
+              type="submit"
+            )
+              i.bi.bi-plus-lg.me-2
+              | Crear colección
 
-      input.form-control(
-        name="name"
-        placeholder="Nombre de la colección"
-      )
+    if collections.length === 0
 
-      button.btn.btn-primary(
-        type="submit"
-      )
+      .collections-empty
+        .collections-empty-icon
+          i.bi.bi-folder2-open
+        h3 Todavía no tenés colecciones
+        p Creá tu primera colección para organizar tus fotografías.
 
-        | Crear colección
+    else
 
-  if collections.length === 0
+      .collections-grid
 
-    .alert.alert-secondary
+        each collection in collections
 
-      | Todavía no creaste ninguna colección
+          .collection-card
 
-  else
+            
+            a.collection-main(
+              href=`/collections/${collection.id}`
+            )
 
-    .row
+              if collection.CollectionPosts.length > 0
 
-      each collection in collections
+                .collection-preview-grid
 
-        .col-md-6.col-lg-4.mb-4
+                  each item in collection.CollectionPosts.slice(0, 3)
 
-          .card.shadow-sm.h-100
+                    if item.Post && item.Post.image
 
-            .card-body.text-center
+                      img.collection-preview-image(
+                        src=item.Post.image
+                        alt="Fotografía de la colección"
+                      )
 
-              i.bi.bi-folder-fill.display-3.text-warning
+                    else
 
-              h4.mt-3
+                      .collection-preview-placeholder
+                        i.bi.bi-image
 
-                a.text-decoration-none(
-                  href=`/collections/${collection.id}`
-                )
+              else
 
-                  = collection.name
+                .collection-empty-preview
+                  i.bi.bi-folder2-open
 
-              p.text-muted.mb-0
+              h4.collection-name
+                = collection.name
 
-                | #{collection.CollectionPosts.length} publicaciones
-              
+              .collection-count
+                i.bi.bi-images
+                span
+                  | #{collection.CollectionPosts.length} publicaciones
+
+              span.collection-open
+                | Abrir colección
+                i.bi.bi-arrow-up-right
+
+
+            .collection-footer
+
               form(
                 action=`/collections/delete/${collection.id}`
                 method="POST"
+                onsubmit="return confirm('¿Estás seguro de que querés eliminar esta colección?')"
               )
-
-                button.btn.btn-sm.btn-danger(
+                button.collection-delete(
                   type="submit"
                 )
-
+                  i.bi.bi-trash3.me-2
                   | Eliminar

@@ -2,105 +2,98 @@
 extends layout
 
 block content
+  .edit-post-page
+    .edit-post-card
+      .edit-post-header
+        .edit-post-icon
+          i.bi.bi-pencil-square
+        h1 Editar publicación
+        p Actualizá el contenido y las imágenes de tu publicación
 
-  .row.justify-content-center
-
-    .col-lg-8
-
-      .card.shadow-sm.border-0
-
-        .card-body.p-4
-
-          h1.mb-4.text-center
-            | Editar publicación
-
-          form(
-            action=`/posts/edit/${post.id}`
-            method="POST"
-            id="editPostForm"
+      form(
+        action=`/posts/edit/${post.id}`
+        method="POST"
+        id="editPostForm"
+      )
+        .edit-post-field
+          label(for="postTitle") Título
+          input#postTitle.form-control(
+            type="text"
+            name="title"
+            value=post.title
+            required
           )
 
-            .mb-3
+        .edit-post-field
+          label(for="postDescription") Descripción
+          textarea#postDescription.form-control(
+            name="description"
+            rows="4"
+            required
+          )= post.description
 
-              label.form-label Título
+        .edit-post-section
+          .edit-post-section-heading
+            div
+              h3 Imágenes actuales
+              p Podés seleccionar las que quieras quitar
+            span.edit-post-counter
+              i.bi.bi-images
+              |  #{post.PostImages ? post.PostImages.length : 1} imágenes
 
-              input.form-control(
-                type="text"
-                name="title"
-                value=post.title
-                required
-              )
+          - const postImages = post.PostImages && post.PostImages.length > 0 ? post.PostImages : [{ id: null, image: post.image }]
 
-            .mb-3
-
-              label.form-label Descripción
-
-              textarea.form-control(
-                name="description"
-                rows="4"
-                required
-              )= post.description
-
-            hr
-
-            h5.mb-3 Imágenes actuales
-
-            - const postImages = post.PostImages && post.PostImages.length > 0 ? post.PostImages : [{ id: null, image: post.image }]
-
-            #existingImages.d-flex.flex-wrap.gap-3
-
-              each postImage, index in postImages
-
-                .existing-image-item.border.rounded.p-2
-
-                  img.rounded(
-                    src=postImage.image
-                    style="width:140px;height:140px;object-fit:cover;"
+          #existingImages.edit-post-images
+            each postImage, index in postImages
+              .existing-image-item
+                img(
+                  src=postImage.image
+                  alt=`Imagen actual ${index + 1}`
+                )
+                label.edit-image-remove
+                  input.remove-image(
+                    type="checkbox"
+                    name="removeImages"
+                    value=postImage.id
+                    disabled=!postImage.id
                   )
+                  span
+                    i.bi.bi-trash
+                    | Quitar imagen
 
-                  .form-check.mt-2
+        .edit-post-section.edit-post-add-section
+          .edit-post-section-heading
+            div
+              h3 Agregar imágenes
+              p Podés agregar imágenes hasta completar un máximo de 5
 
-                    input.form-check-input.remove-image(
-                      type="checkbox"
-                      name="removeImages"
-                      value=postImage.id
-                      disabled=!postImage.id
-                    )
+          label.edit-post-upload(for="newImageInput")
+            i.bi.bi-cloud-arrow-up
+            strong Seleccioná nuevas imágenes
+            span Formatos de imagen compatibles
 
-                    label.form-check-label
-                      | Quitar imagen
+          input#newImageInput.edit-post-file-input(
+            type="file"
+            accept="image/*"
+            multiple
+          )
 
-            hr
+          input(
+            type="hidden"
+            name="newImages"
+            id="newImagesBase64"
+          )
 
-            .mb-3
+          #newImagePreview.edit-post-images.edit-post-new-previews
 
-              label.form-label Agregar imágenes
-
-              input.form-control(
-                type="file"
-                id="newImageInput"
-                accept="image/*"
-                multiple
-              )
-
-              small.text-muted
-                | Máximo 5 imágenes en total.
-
-            input(
-              type="hidden"
-              name="newImages"
-              id="newImagesBase64"
-            )
-
-            #newImagePreview.d-flex.flex-wrap.gap-3.mt-3
-
-            button.btn.btn-primary.w-100.mt-4(
-              type="submit"
-            )
-              | Guardar cambios
+        .edit-post-actions
+          a.edit-post-cancel(href="/dashboard")
+            | Cancelar
+          button.edit-post-submit(type="submit")
+            i.bi.bi-check2
+            | Guardar cambios
 
   script.
-
     const newImageInput = document.getElementById("newImageInput");
     const newImagesBase64 = document.getElementById("newImagesBase64");
     const newImagePreview = document.getElementById("newImagePreview");
@@ -112,27 +105,24 @@ block content
     let newImages = [];
 
     function updatePreview() {
-
       newImagePreview.innerHTML = "";
 
-      newImages.forEach((image, index) => {
+      newImages.forEach((image) => {
+        const wrapper = document.createElement("div");
+        wrapper.className = "edit-new-image-item";
 
         const img = document.createElement("img");
-
         img.src = image;
-        img.style.width = "140px";
-        img.style.height = "140px";
-        img.style.objectFit = "cover";
-        img.className = "rounded shadow-sm";
+        img.alt = "Nueva imagen";
 
-        newImagePreview.appendChild(img);
+        wrapper.appendChild(img);
+        newImagePreview.appendChild(wrapper);
       });
 
       newImagesBase64.value = JSON.stringify(newImages);
     }
 
     function getRemainingSlots() {
-
       const removed = Array.from(removeCheckboxes)
         .filter(checkbox => checkbox.checked).length;
 
@@ -140,53 +130,45 @@ block content
     }
 
     removeCheckboxes.forEach(checkbox => {
-
       checkbox.addEventListener("change", () => {
-
         if (newImages.length > getRemainingSlots()) {
-
           checkbox.checked = false;
-
           alert("Primero quitá alguna imagen nueva para poder eliminar esta.");
         }
       });
     });
 
     newImageInput.addEventListener("change", async () => {
-
       const files = Array.from(newImageInput.files);
-
       const availableSlots = getRemainingSlots();
 
       if (files.length > availableSlots) {
-
         alert(`Solo podés agregar ${availableSlots} imágenes más.`);
-
         newImageInput.value = "";
         return;
       }
 
       if (files.some(file => !file.type.startsWith("image/"))) {
-
         alert("Todos los archivos deben ser imágenes.");
+        newImageInput.value = "";
+        return;
+      }
 
+      if (files.some(file => file.size > 6 * 1024 * 1024)) {
+        alert("Cada imagen debe pesar como máximo 6 MB.");
         newImageInput.value = "";
         return;
       }
 
       try {
-
         const convertedImages = [];
 
         for (const file of files) {
-
           const reader = new FileReader();
 
           const base64 = await new Promise((resolve, reject) => {
-
             reader.onload = () => resolve(reader.result);
             reader.onerror = () => reject(reader.error);
-
             reader.readAsDataURL(file);
           });
 
@@ -194,22 +176,21 @@ block content
         }
 
         newImages = convertedImages;
-
         updatePreview();
 
       } catch (error) {
-
         alert("Error procesando las imágenes.");
         newImageInput.value = "";
       }
     });
 
     editPostForm.addEventListener("submit", (event) => {
+      const remaining = existingImages.length -
+        Array.from(removeCheckboxes).filter(c => c.checked).length +
+        newImages.length;
 
-      if (existingImages.length - Array.from(removeCheckboxes).filter(c => c.checked).length + newImages.length < 1) {
-
+      if (remaining < 1) {
         event.preventDefault();
-
         alert("La publicación debe conservar al menos una imagen.");
       }
     });

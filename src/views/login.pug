@@ -1,51 +1,44 @@
+
 extends layout
 
 block content
+  .login-page
+    .login-card
+      .login-header
+        .login-icon
+          i.bi.bi-person-lock
+        h1 Iniciar sesión
+        p Ingresá a tu cuenta para continuar
 
-  .row.justify-content-center
-
-    .col-md-6.col-lg-4
-
-      .card.shadow-sm.border-0
-
-        .card-body.p-4
-
-          h1.text-center.mb-4
-            | Iniciar sesión
-
-          form(
-            action="/login"
-            method="POST"
-          )
-
-            .mb-3
-
-              label.form-label
-                | Email
-
-              input.form-control(
-                type="email"
-                name="email"
-                required
-              )
-
-            .mb-3
-
-              label.form-label
-                | Contraseña
-
-              input.form-control(
-                type="password"
-                name="password"
-                required
-              )
-
-            button.btn.btn-dark.w-100(
-              type="submit"
+      form(action="/login" method="POST")
+        .login-field
+          label(for="loginEmail") Email
+          .login-input-wrapper
+            i.bi.bi-envelope
+            input#loginEmail(
+              type="email"
+              name="email"
+              placeholder="tu@email.com"
+              autocomplete="email"
+              required
             )
-              | Ingresar
 
-          p.text-center.mt-3
+        .login-field
+          label(for="loginPassword") Contraseña
+          .login-input-wrapper
+            i.bi.bi-lock
+            input#loginPassword(
+              type="password"
+              name="password"
+              placeholder="Ingresá tu contraseña"
+              autocomplete="current-password"
+              required
+            )
 
-            a(href="/register")
-              | Crear cuenta
+        button.login-submit(type="submit")
+          | Ingresar
+          i.bi.bi-arrow-right.ms-2
+
+      .login-footer
+        span ¿Todavía no tenés cuenta?
+        a(href="/register") Crear cuenta

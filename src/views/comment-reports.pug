@@ -2,57 +2,89 @@
 extends layout
 
 block content
+  .comment-reports-page
 
-  h1.mb-4 Denuncias de comentarios
+    .comment-reports-header
+      .comment-reports-heading
+        h1 Denuncias de comentarios
+        p Revisá los comentarios denunciados en tus publicaciones.
 
-  if reports.length === 0
+      .comment-reports-counter
+        i.bi.bi-flag
+        |  #{reports.length} denuncias
 
-    .alert.alert-info
-      | No tenés denuncias pendientes sobre los comentarios de tus publicaciones.
+    if reports.length === 0
 
-  else
+      .comment-reports-empty
+        i.bi.bi-shield-check
+        h3 Todo está en orden
+        p No tenés denuncias pendientes sobre los comentarios de tus publicaciones.
 
-    each report in reports
+    else
 
-      .card.mb-3.shadow-sm
+      .comment-reports-list
 
-        .card-body
+        each report in reports
 
-          h5.card-title
-            | Comentario denunciado
+          article.comment-report-card
 
-          p.mb-2
-            strong Publicación:
-            |  #{report.Comment.Post.title}
+            .comment-report-header
+              .comment-report-icon
+                i.bi.bi-chat-left-text
 
-          p.mb-2
-            strong Comentario:
-            |  #{report.Comment.content}
+              .comment-report-heading
+                h3 Comentario denunciado
+                span Denuncia recibida
 
-          p.mb-2
-            strong Denunciado por:
-            |  #{report.User.username}
+            .comment-report-content
 
-          p.mb-2
-            strong Motivo:
-            |  #{report.reason}
+              .comment-report-detail
+                span.comment-report-label
+                  i.bi.bi-images
+                  | Publicación
 
-          p.mb-3
-            strong Justificación:
-            |  #{report.description}
+                strong= report.Comment.Post.title
 
-          small.text-muted
-            | Fecha: #{report.createdAt.toLocaleString()}
+              .comment-report-detail
+                span.comment-report-label
+                  i.bi.bi-chat
+                  | Comentario
 
-          form(
-            action=`/comments/delete/${report.Comment.id}`
-            method="POST"
-            class="mt-3"
-          )
+                p.comment-report-comment
+                  = report.Comment.content
 
-            button.btn.btn-danger(
-              type="submit"
-              onclick="return confirm('¿Eliminar este comentario?')"
-            )
-              i.bi.bi-trash.me-1
-              | Eliminar comentario
+              .comment-report-detail
+                span.comment-report-label
+                  i.bi.bi-person
+                  | Denunciado por
+
+                strong= report.User.username
+
+              .comment-report-detail
+                span.comment-report-label
+                  i.bi.bi-exclamation-circle
+                  | Motivo
+
+                p= report.reason
+
+              .comment-report-detail
+                span.comment-report-label
+                  i.bi.bi-card-text
+                  | Justificación
+
+                p= report.description
+
+            .comment-report-footer
+
+              time
+                i.bi.bi-calendar3
+                |  #{report.createdAt.toLocaleString()}
+
+              form(
+                action=`/comments/delete/${report.Comment.id}`
+                method="POST"
+                onsubmit="return confirm('¿Eliminar este comentario?')"
+              )
+                button.comment-report-delete(type="submit")
+                  i.bi.bi-trash
+                  |  Eliminar comentario

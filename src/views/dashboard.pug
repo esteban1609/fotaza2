@@ -1,102 +1,119 @@
+
 extends layout
 
 block content
+  .dashboard-page
 
-  .d-flex.justify-content-between.align-items-center.mb-4
+    .dashboard-header
 
-    div
+      .dashboard-heading
+        h1 Mis publicaciones
+        p Hola, #{user.username}. Estas son tus fotografías compartidas.
 
-      h1.mb-1
-        | Dashboard
+      .dashboard-header-actions
+        span.dashboard-total
+          i.bi.bi-images
+          |  #{posts.length} publicaciones
 
-      p.text-muted.mb-0
-        | Bienvenido #{user.username}
+        a.dashboard-new-post(href="/posts/create")
+          i.bi.bi-plus-lg
+          |  Nueva publicación
 
-    a.btn.btn-primary(
-      href="/posts/create"
-    )
-      | Nueva publicación
+    if posts.length === 0
 
-  if posts.length === 0
+      .dashboard-empty
+        i.bi.bi-camera
+        h3 Todavía no tenés publicaciones
+        p Compartí tu primera fotografía y empezá a construir tu galería.
 
-    .alert.alert-secondary.text-center
+        a.dashboard-empty-button(href="/posts/create")
+          i.bi.bi-plus-lg
+          |  Crear publicación
 
-      h4
-        | Todavía no tenés publicaciones
+    else
 
-  else
+      .dashboard-grid
 
-    .row
+        each post in posts
 
-      each post in posts
+          - const postImages = post.PostImages && post.PostImages.length > 0 ? post.PostImages : [{ image: post.image }]
 
-        .col-md-6.col-lg-4.mb-4
+          article.dashboard-post-card
 
-          .card.h-100.shadow-sm.border-0.feed-card
+            .dashboard-post-media
 
-            - const postImages = post.PostImages && post.PostImages.length > 0 ? post.PostImages : [{ image: post.image }]
+              if postImages.length > 1
 
-            if postImages.length > 1
-
-              .carousel.slide.dashboard-carousel(id=`dashboardCarousel-${post.id}` data-bs-interval="false")
-
-                .carousel-inner
-
-                  each postImage, index in postImages
-
-                    .carousel-item(class=index === 0 ? "active" : "")
-
-                      img.feed-image(
-                        src=postImage.image
-                        alt=`Imagen ${index + 1} de ${post.title}`
-                      )
-
-                button.carousel-control-prev(
-                  type="button"
-                  data-bs-target=`#dashboardCarousel-${post.id}`
-                  data-bs-slide="prev"
+                .carousel.slide.dashboard-carousel(
+                  id=`dashboardCarousel-${post.id}`
+                  data-bs-interval="false"
                 )
-                  span.carousel-control-prev-icon
-                  span.visually-hidden Anterior
 
-                button.carousel-control-next(
-                  type="button"
-                  data-bs-target=`#dashboardCarousel-${post.id}`
-                  data-bs-slide="next"
+                  .carousel-inner
+
+                    each postImage, index in postImages
+
+                      .carousel-item(class=index === 0 ? "active" : "")
+
+                        img.dashboard-post-image(
+                          src=postImage.image
+                          alt=`Imagen ${index + 1} de ${post.title}`
+                        )
+
+                  button.carousel-control-prev(
+                    type="button"
+                    data-bs-target=`#dashboardCarousel-${post.id}`
+                    data-bs-slide="prev"
+                  )
+                    span.carousel-control-prev-icon
+                    span.visually-hidden Anterior
+
+                  button.carousel-control-next(
+                    type="button"
+                    data-bs-target=`#dashboardCarousel-${post.id}`
+                    data-bs-slide="next"
+                  )
+                    span.carousel-control-next-icon
+                    span.visually-hidden Siguiente
+
+              else
+
+                img.dashboard-post-image(
+                  src=postImages[0].image
+                  alt=`Imagen de ${post.title}`
                 )
-                  span.carousel-control-next-icon
-                  span.visually-hidden Siguiente
 
-            else
+              if postImages.length > 1
+                span.dashboard-image-count
+                  i.bi.bi-images
+                  |  #{postImages.length} imágenes
 
-              img.feed-image(
-                src=postImages[0].image
-                alt=`Imagen de ${post.title}`
+            .dashboard-post-body
+
+              h3.dashboard-post-title
+                = post.title
+
+              p.dashboard-post-description
+                = post.description
+
+              .dashboard-post-meta
+                span
+                  i.bi.bi-hash
+                  |  Publicación #{post.id}
+
+            .dashboard-post-footer
+
+              a.dashboard-edit-button(
+                href=`/posts/edit/${post.id}`
               )
+                i.bi.bi-pencil
+                |  Editar
 
-            .card-body.d-flex.flex-column
-
-              h5.card-title= post.title
-
-              p.card-text= post.description
-
-              .div.mt-3
-                a.btn.btn-warning.me-2(
-                  href=`/posts/edit/${post.id}`
-                )
-                  | Editar
-
-                form(
-                  action=`/posts/delete/${post.id}`
-                  method="POST"
-                  style="display:inline;"
-                  )
-                  button.btn.btn-danger(
-                  type="submit"
-                  )
-                  | Eliminar
-
-              .mt-auto
-
-                p.text-muted.small
-                  | Publicación ##{post.id}
+              form(
+                action=`/posts/delete/${post.id}`
+                method="POST"
+                onsubmit="return confirm('¿Estás seguro de que querés eliminar esta publicación?')"
+              )
+                button.dashboard-delete-button(type="submit")
+                  i.bi.bi-trash
+                  |  Eliminar

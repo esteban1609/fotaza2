@@ -4,6 +4,8 @@ const Post = require("../models/Post");
 
 const User = require("../models/User");
 
+const PostImage = require("../models/PostImage");
+
 
 const addFavorite = async (req, res) => {
 
@@ -67,27 +69,25 @@ const addFavorite = async (req, res) => {
     }
 };
 
+
 const showFavorites = async (req, res) => {
 
     try {
 
         const user = await User.findByPk(
-
             req.session.user.id,
-
             {
-
                 include: {
-
                     model: Post,
-
-                    as: "Favorites"
+                    as: "Favorites",
+                    include: [
+                        { model: PostImage }
+                    ]
                 }
             }
         );
 
         res.render("favorites", {
-
             favorites: user.Favorites
         });
 
@@ -96,15 +96,14 @@ const showFavorites = async (req, res) => {
         console.error(error);
 
         req.session.message = {
-
             type: "danger",
-
             text: "Error cargando favoritos"
         };
 
         res.redirect("/");
     }
 };
+
 
 const removeFavorite = async (req, res) => {
 
