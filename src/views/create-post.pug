@@ -1,8 +1,6 @@
-
 extends layout
 
 block content
-
   .create-post-page
     .row.justify-content-center
       .col-lg-9.col-xl-8
@@ -91,26 +89,125 @@ block content
                     small
                       | Indicá que tus fotografías están protegidas por derechos de autor.
 
+              .create-watermark-field#watermarkContainer(hidden)
+                label.form-label(for="watermarkText")
+                  | Texto de la marca de agua
+
+                input.form-control.create-post-input(
+                  type="text"
+                  id="watermarkText"
+                  name="watermarkText"
+                  placeholder="Ejemplo: © Tu nombre"
+                  maxlength="80"
+                )
+
+                small.create-post-help
+                  | La misma marca de agua se aplicará a todas las imágenes.
+
               button.btn.create-post-submit(
                 type="submit"
+                id="publishButton"
               )
                 i.bi.bi-send.me-2
                 | Publicar
 
   script.
-
     const imageInput = document.getElementById("imageInput");
     const imagesBase64 = document.getElementById("imagesBase64");
     const previewImages = document.getElementById("previewImages");
     const createPostForm = document.getElementById("createPostForm");
 
+    const copyrightCheckbox = document.getElementById("copyright");
+    const watermarkContainer = document.getElementById("watermarkContainer");
+    const watermarkText = document.getElementById("watermarkText");
+    const publishButton = document.getElementById("publishButton");
+
     let selectedFiles = [];
+    let rendering = false;
 
     const MAX_IMAGE_SIZE = 6 * 1024 * 1024;
 
-    // Sincronizar los archivos seleccionados
-    function updateInputFiles() {
+    function readFile(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(reader.error);
+            reader.readAsDataURL(file);
+        });
+    }
 
+    function loadImage(source) {
+        return new Promise((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = () => reject(new Error("No se pudo cargar una imagen."));
+            img.src = source;
+        });
+    }
+
+    // Incorporar la marca de agua directamente en la imagen
+    async function processImage(file) {
+        const originalBase64 = await readFile(file);
+        const img = await loadImage(originalBase64);
+
+        if (!copyrightCheckbox.checked) {
+            return originalBase64;
+        }
+
+        const text = watermarkText.value.trim();
+
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+
+        const ctx = canvas.getContext("2d");
+
+        ctx.drawImage(img, 0, 0);
+
+        const fontSize = Math.max(
+            18,
+            Math.round(canvas.width * 0.035)
+        );
+
+        const padding = Math.round(fontSize * 0.6);
+        const margin = Math.round(fontSize * 0.8);
+
+        ctx.font = `bold ${fontSize}px Arial`;
+        ctx.textAlign = "right";
+        ctx.textBaseline = "bottom";
+
+        const textWidth = ctx.measureText(text).width;
+
+        const x = canvas.width - margin;
+        const y = canvas.height - margin;
+
+        // Fondo semitransparente para mejorar la legibilidad
+        ctx.fillStyle = "rgba(0, 0, 0, 0.40)";
+        ctx.fillRect(
+            x - textWidth - padding,
+            y - fontSize - padding,
+            textWidth + padding * 2,
+            fontSize + padding * 2
+        );
+
+        ctx.fillStyle = "#ffffff";
+        ctx.shadowColor = "rgba(0, 0, 0, 0.5)";
+        ctx.shadowBlur = 3;
+
+        ctx.fillText(text, x, y);
+
+        ctx.shadowBlur = 0;
+
+        const outputType = [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        ].includes(file.type) ? file.type : "image/png";
+
+        return canvas.toDataURL(outputType, 0.92);
+    }
+
+    function updateInputFiles() {
         const dataTransfer = new DataTransfer();
 
         selectedFiles.forEach(file => {
@@ -120,102 +217,117 @@ block content
         imageInput.files = dataTransfer.files;
     }
 
-    // Generar las miniaturas
     async function renderPreviews() {
+        if (rendering) return;
 
+        rendering = true;
+        publishButton.disabled = true;
+        imagesBase64.value = "";
         previewImages.innerHTML = "";
 
-        const images = [];
+        try {
+            const images = [];
 
-        for (let i = 0; i < selectedFiles.length; i++) {
+            for (let i = 0; i < selectedFiles.length; i++) {
+                const file = selectedFiles[i];
 
-            const file = selectedFiles[i];
+                const base64 = await processImage(file);
+                images.push(base64);
 
-            const reader = new FileReader();
+                const wrapper = document.createElement("div");
+                wrapper.className = "create-preview-wrapper";
 
-            const base64 = await new Promise((resolve, reject) => {
+                const img = document.createElement("img");
+                img.src = base64;
+                img.className = "create-post-preview-image";
 
-                reader.onload = () => resolve(reader.result);
-                reader.onerror = () => reject(reader.error);
+                const removeButton = document.createElement("button");
+                removeButton.type = "button";
+                removeButton.className = "create-preview-remove";
+                removeButton.innerHTML = "&times;";
+                removeButton.title = "Eliminar imagen";
 
-                reader.readAsDataURL(file);
-            });
+                removeButton.addEventListener("click", async () => {
+                    selectedFiles.splice(i, 1);
+                    updateInputFiles();
+                    await renderPreviews();
+                });
 
-            images.push(base64);
+                wrapper.appendChild(img);
+                wrapper.appendChild(removeButton);
+                previewImages.appendChild(wrapper);
+            }
 
-            const wrapper = document.createElement("div");
-            wrapper.className = "create-preview-wrapper";
+            imagesBase64.value = JSON.stringify(images);
 
-            const img = document.createElement("img");
-            img.src = base64;
-            img.className = "create-post-preview-image";
+        } catch (error) {
+            console.error("Error procesando imágenes:", error);
+            alert("No se pudieron procesar las imágenes.");
+            imagesBase64.value = "";
 
-            const removeButton = document.createElement("button");
-
-            removeButton.type = "button";
-            removeButton.className = "create-preview-remove";
-            removeButton.innerHTML = "&times;";
-            removeButton.title = "Eliminar imagen";
-
-            removeButton.addEventListener("click", async () => {
-
-                selectedFiles.splice(i, 1);
-
-                updateInputFiles();
-
-                await renderPreviews();
-            });
-
-            wrapper.appendChild(img);
-            wrapper.appendChild(removeButton);
-
-            previewImages.appendChild(wrapper);
+        } finally {
+            rendering = false;
+            publishButton.disabled = false;
         }
-
-        imagesBase64.value = JSON.stringify(images);
     }
 
-    // Selección de imágenes
     imageInput.addEventListener("change", async () => {
-
         const files = Array.from(imageInput.files);
 
         if (files.length > 5) {
-
             alert("Solo podés seleccionar hasta 5 imágenes.");
-
             imageInput.value = "";
             return;
         }
 
         if (files.some(file => !file.type.startsWith("image/"))) {
-
             alert("Todos los archivos deben ser imágenes.");
-
             imageInput.value = "";
             return;
         }
 
         if (files.some(file => file.size > MAX_IMAGE_SIZE)) {
-
             alert("Cada imagen puede pesar como máximo 6 MB.");
-
             imageInput.value = "";
             return;
         }
 
         selectedFiles = files;
-
         await renderPreviews();
     });
 
-    // Validar antes de publicar
+    // Mostrar u ocultar la configuración de copyright
+    copyrightCheckbox.addEventListener("change", async () => {
+        watermarkContainer.hidden = !copyrightCheckbox.checked;
+
+        if (selectedFiles.length > 0) {
+            await renderPreviews();
+        }
+    });
+
+    // Actualizar las imágenes cuando cambia el texto
+    watermarkText.addEventListener("input", async () => {
+        if (copyrightCheckbox.checked && selectedFiles.length > 0) {
+            await renderPreviews();
+        }
+    });
+
     createPostForm.addEventListener("submit", (event) => {
-
-        if (!imagesBase64.value || selectedFiles.length === 0) {
-
+        if (rendering) {
             event.preventDefault();
+            alert("Esperá a que termine el procesamiento de las imágenes.");
+            return;
+        }
 
+        if (selectedFiles.length === 0 || !imagesBase64.value) {
+            event.preventDefault();
             alert("Tenés que seleccionar al menos una imagen.");
+            return;
+        }
+
+        if (copyrightCheckbox.checked && !watermarkText.value.trim()) {
+            event.preventDefault();
+            alert("Ingresá el texto que tendrá la marca de agua.");
+            watermarkText.focus();
         }
     });

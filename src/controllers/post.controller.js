@@ -63,7 +63,8 @@ const createPost = async (req, res) => {
             description,
             images,
             tags,
-            copyright
+            copyright,
+            watermarkText
         } = req.body;
 
         // Convertir el JSON recibido en un arreglo de imágenes
@@ -82,6 +83,10 @@ const createPost = async (req, res) => {
             imagesArray.length > 5
         ) {
             throw new Error("La publicación debe tener entre 1 y 5 imágenes");
+        }
+
+        if (copyright === "on" && !watermarkText?.trim()) {
+            throw new Error("Debés ingresar el texto de la marca de agua");
         }
 
         // Validar que todas sean imágenes Base64

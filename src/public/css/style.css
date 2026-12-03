@@ -6591,6 +6591,103 @@ body:not(.dark-mode) .top-navbar-search .search-form input.form-control {
 }
 
 
+/* =========================================
+   CREATE POST - MARCA DE AGUA
+========================================= */
+
+.create-watermark-field {
+    margin-top: 16px;
+    padding: 18px;
+    border: 1px solid;
+    border-radius: 12px;
+}
+
+.create-watermark-field[hidden] {
+    display: none !important;
+}
+
+.create-watermark-field .form-label {
+    font-weight: 650;
+    margin-bottom: 9px;
+}
+
+.create-watermark-field .create-post-help {
+    display: block;
+    margin-top: 8px;
+}
+
+/* Modo oscuro */
+
+body.dark-mode .create-watermark-field {
+    background: #222831;
+    border-color: #414954;
+}
+
+body.dark-mode .create-watermark-field .form-label {
+    color: #f0f2f5;
+}
+
+body.dark-mode .create-watermark-field input {
+    background: #292e35;
+    border-color: #414954;
+    color: #f0f2f5;
+}
+
+/* Modo claro */
+
+body:not(.dark-mode) .create-watermark-field {
+    background: #f8fafc;
+    border-color: #dce2ea;
+}
+
+body:not(.dark-mode) .create-watermark-field .form-label {
+    color: #252b35;
+}
+
+body:not(.dark-mode) .create-watermark-field input {
+    background: #ffffff;
+    border-color: #dce2ea;
+    color: #252b35;
+}
+
+/* Botón mientras procesa imágenes */
+
+.create-post-submit:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+
+/* AVATARES DE INTERESADOS */
+
+.interest-avatar {
+    width: 43px;
+    height: 43px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 50%;
+}
+
+.interest-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+body.dark-mode .interest-avatar {
+    background: #29384c;
+    color: #8bb8ff;
+}
+
+body:not(.dark-mode) .interest-avatar {
+    background: #eaf1fc;
+    color: #3978c9;
+}
+
 
 
 
